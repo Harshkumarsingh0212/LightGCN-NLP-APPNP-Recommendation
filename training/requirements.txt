@@ -1,0 +1,9 @@
+# Training environment (Colab / Kaggle GPU session).
+# The NLP embeddings are downloaded pre-computed from Drive, so
+# sentence-transformers is NOT needed here — only for regenerating them.
+torch
+numpy
+scipy
+scikit-learn
+gdown
+tensorboardX

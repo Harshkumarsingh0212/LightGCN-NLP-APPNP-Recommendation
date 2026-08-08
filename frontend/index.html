@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LightGCN + NLP + APPNP Recommendation Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LightGCN + NLP + APPNP</h1>
+      <div class="subtitle">Live recommendation demo</div>
+    </div>
+    <div id="status" class="status status-unknown">
+      <span class="dot"></span>
+      <span id="status-text">Checking model status...</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="model-info" class="stats hidden"></section>
+
+    <section class="panel">
+      <div class="field">
+        <label for="user-select">User</label>
+        <select id="user-select"><option value="">Loading...</option></select>
+      </div>
+      <div class="field">
+        <label for="topk">Top-K</label>
+        <input id="topk" type="number" min="1" max="50" value="10" />
+      </div>
+      <button id="recommend-btn" disabled>Get Recommendations</button>
+    </section>
+
+    <section class="panel panel-block">
+      <div id="notice" class="notice hidden"></div>
+      <div id="empty-state" class="empty-state">
+        Select a user and click "Get Recommendations" to see live model output.
+      </div>
+      <table id="results-table" class="hidden">
+        <thead>
+          <tr><th>#</th><th>Item</th><th>ID</th><th>Score</th></tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

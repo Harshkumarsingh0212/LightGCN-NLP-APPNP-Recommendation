@@ -1,0 +1,24 @@
+# Render blueprint. Create the service via Render dashboard -> "New +" ->
+# "Blueprint", pointed at this repo; Render reads this file.
+#
+# rootDir=backend means the build/start commands run inside backend/, while the
+# repo is still checked out whole - so ../frontend resolves for static serving.
+services:
+  - type: web
+    name: lightgcn-appnp-dashboard
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    # Render injects $PORT; binding to 0.0.0.0 is required or the service is
+    # marked unhealthy. One worker keeps us inside the 512 MB free-tier limit.
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      # Same-origin frontend needs no CORS. Set this only if you point a
+      # separately-hosted page at this API (comma-separated origins).
+      - key: ALLOWED_ORIGINS
+        value: ""
