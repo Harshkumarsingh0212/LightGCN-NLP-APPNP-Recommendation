@@ -27,7 +27,7 @@ Go to **https://www.kaggle.com** and sign in (you already have an account).
 2. In the notebook, click **File** (top left) → **Import Notebook**
 3. Click **Browse Files** and pick this file:
    ```
-   C:\Users\hp\Documents\LightGCN-dashboard\training\KAGGLE_RUN_THIS.ipynb
+   C:\Users\hp\Documents\LightGCN-dashboard\dashboard\training\KAGGLE_RUN_THIS.ipynb
    ```
 4. Click **Import**
 
@@ -90,7 +90,7 @@ ask before continuing.
 2. Inside you'll find **`model.npz`** and **`meta.json`**
 3. Copy both into:
    ```
-   C:\Users\hp\Documents\LightGCN-dashboard\backend\artifacts\
+   C:\Users\hp\Documents\LightGCN-dashboard\dashboard\backend\artifacts\
    ```
 
 That folder should then contain: `README.md`, `model.npz`, `meta.json`.
@@ -101,7 +101,7 @@ Open **PowerShell** and paste these lines **one at a time**, pressing Enter
 after each:
 
 ```powershell
-cd C:\Users\hp\Documents\LightGCN-dashboard\backend
+cd C:\Users\hp\Documents\LightGCN-dashboard\dashboard\backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app:app --port 8000
@@ -133,7 +133,7 @@ expected and not a bug — see the note at the bottom of this file.
 
 | You see | Meaning | Fix |
 |---|---|---|
-| `[model] NOT loaded` | Files in the wrong place | `model.npz` must be directly inside `backend\artifacts\`, not in a subfolder |
+| `[model] NOT loaded` | Files in the wrong place | `model.npz` must be directly inside `dashboard\backend\artifacts\`, not in a subfolder |
 | "Backend unreachable" in browser | Server not running | Re-run the `uvicorn` line |
 | `python` not recognised | Python not on PATH | Reinstall Python and tick *"Add Python to PATH"* |
 
@@ -217,7 +217,7 @@ your trained model. Only the display labels are missing.
 **Can it be fixed?** Probably — if the notebook that originally built these
 dataset files can be found (likely one of your Colab notebooks), the mapping can
 be rebuilt from it. Then one extra file (`item_meta.json`) dropped into
-`backend\artifacts\` makes names appear, with no code changes.
+`dashboard\backend\artifacts\` makes names appear, with no code changes.
 
 ---
 
@@ -229,4 +229,4 @@ be rebuilt from it. Then one extra file (`item_meta.json`) dropped into
 | Stop the local site | `Ctrl + C` in PowerShell |
 | Update the live site | `git add -A`, `git commit -m "update"`, `git push` — Render redeploys itself |
 | Retrain | Re-run the Kaggle notebook, then repeat Part 2.1 and Part 3.1–3.3 |
-| Load new artifacts | Put the files in `backend\artifacts\`, then stop (`Ctrl + C`) and start the server again |
+| Load new artifacts | Put the files in `dashboard\backend\artifacts\`, then stop (`Ctrl + C`) and start the server again |
