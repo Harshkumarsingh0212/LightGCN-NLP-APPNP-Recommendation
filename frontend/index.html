@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LightGCN + NLP + APPNP — Recommendation Engine</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Deliberately no web fonts. A render-blocking request to Google Fonts
+       adds a third-party dependency and delays first paint, which matters most
+       on a free-tier cold start. The system stack below looks native on every
+       platform and costs nothing. -->
   <!-- Bump ?v= whenever style.css or app.js changes, so browsers and the
        Render CDN fetch the new file instead of a cached one. -->
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="glow glow-a"></div>
@@ -57,7 +58,7 @@
         <div class="card-head">
           <div>
             <h2>Recommendations</h2>
-            <p class="card-sub">Top-K unseen items ranked by the model</p>
+            <p class="card-sub">Top-K unseen products ranked by the model</p>
           </div>
         </div>
 
@@ -87,6 +88,15 @@
         <div id="notice" class="notice hidden"></div>
 
         <div id="rec-meta" class="rec-meta hidden"></div>
+
+        <div id="history-panel" class="history hidden">
+          <div class="history-head">
+            <h3>What this user already owns</h3>
+            <span class="history-hint">the model never recommends these back</span>
+          </div>
+          <ul id="history-list" class="tag-list"></ul>
+        </div>
+
         <div id="empty-state" class="empty">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
             <path d="M12 3l7.5 4.3v8.6L12 20.2 4.5 15.9V7.3z"/><path d="M12 12l7.5-4.3M12 12v8.2M12 12L4.5 7.7"/>
@@ -100,20 +110,28 @@
       <section class="card">
         <div class="card-head">
           <div>
-            <h2>Item explorer</h2>
-            <p class="card-sub">Find an item, then explore its nearest neighbours</p>
+            <h2>Product explorer</h2>
+            <p class="card-sub">Search any product, then explore what the model finds similar</p>
           </div>
         </div>
 
         <div class="controls">
           <div class="field grow">
             <label for="item-search">Search</label>
-            <input id="item-search" type="text" placeholder="Search items…" />
+            <input id="item-search" type="text" placeholder="Try “zelda”, “ps5 controller”, “mario kart”…" />
           </div>
           <button id="search-btn" class="btn btn-primary">
             <span class="btn-label">Search</span>
             <span class="spinner" aria-hidden="true"></span>
           </button>
+        </div>
+
+        <div class="quick-picks">
+          <button class="pick" data-q="zelda">Zelda</button>
+          <button class="pick" data-q="mario kart">Mario Kart</button>
+          <button class="pick" data-q="playstation 5">PlayStation 5</button>
+          <button class="pick" data-q="headset">Headset</button>
+          <button class="pick" data-q="minecraft">Minecraft</button>
         </div>
 
         <div id="search-notice" class="notice notice-info hidden"></div>
@@ -122,7 +140,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
             <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
           </svg>
-          <p>Search for an item to see what the model considers similar.</p>
+          <p>Search for a product to see what the model considers similar.</p>
         </div>
         <ol id="search-results" class="results hidden"></ol>
         <div id="similar-panel" class="similar hidden"></div>
@@ -134,6 +152,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

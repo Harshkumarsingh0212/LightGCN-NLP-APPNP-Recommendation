@@ -21,6 +21,8 @@ const searchNotice = $("search-notice");
 const itemEmpty = $("item-empty");
 const searchResults = $("search-results");
 const similarPanel = $("similar-panel");
+const historyPanel = $("history-panel");
+const historyList = $("history-list");
 const footerNote = $("footer-note");
 
 let usersLoaded = false;
@@ -283,6 +285,7 @@ async function getRecommendations(userIdx) {
     recMeta.classList.remove("hidden");
     emptyState.classList.add("hidden");
     results.classList.remove("hidden");
+    loadHistory(data.user_idx);
   } catch (e) {
     emptyState.innerHTML = `<p>Error: ${e.message}</p>`;
     emptyState.classList.remove("hidden");
@@ -290,6 +293,33 @@ async function getRecommendations(userIdx) {
     recMeta.classList.add("hidden");
   } finally {
     setLoading(recommendBtn, false);
+  }
+}
+
+/* Showing the user's existing library next to the predictions is what makes the
+   demo legible: you can see the taste the model picked up on, and confirm it
+   never recommends something already owned. */
+async function loadHistory(userIdx) {
+  try {
+    const data = await (await fetch(`/api/user/${userIdx}/history?limit=12`)).json();
+    historyList.innerHTML = "";
+    if (!data.items.length) { historyPanel.classList.add("hidden"); return; }
+    data.items.forEach((it) => {
+      const li = document.createElement("li");
+      li.className = "tag";
+      li.textContent = it.title;
+      li.title = `${it.asin} · ${it.popularity} interactions`;
+      historyList.appendChild(li);
+    });
+    if (data.n_seen > data.items.length) {
+      const more = document.createElement("li");
+      more.className = "tag tag-more";
+      more.textContent = `+${data.n_seen - data.items.length} more`;
+      historyList.appendChild(more);
+    }
+    historyPanel.classList.remove("hidden");
+  } catch {
+    historyPanel.classList.add("hidden");
   }
 }
 
@@ -382,6 +412,8 @@ async function showSimilar(itemIdx) {
 /* ---------------------------------------------------------------- wiring */
 recommendBtn.addEventListener("click", () => getRecommendations());
 searchBtn.addEventListener("click", runSearch);
+document.querySelectorAll(".pick").forEach((b) =>
+  b.addEventListener("click", () => { itemSearch.value = b.dataset.q; runSearch(); }));
 itemSearch.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
 userSearch.addEventListener("keydown", (e) => { if (e.key === "Enter") jumpToUser(); });
 userGo.addEventListener("click", jumpToUser);

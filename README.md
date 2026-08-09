@@ -148,30 +148,53 @@ measured rather than assumed. It's lossy; leave it off unless space demands it.
 
 ---
 
-## Known limitation: no product titles
+## Recovering the product titles
 
-The recovered datasets are **index-only** — no ASINs or titles exist anywhere
-in them, so items display as `Item #4471`. Scores and ranking are genuine model
-output; only the labels are missing.
+The dataset shipped to the model is index-only — no ASINs, no names — so the
+dashboard originally showed `Item #21736`. The mapping was rebuilt in two steps
+(`training/recover_item_mapping.py`, then `training/recover_item_titles.py`):
 
-Every Kaggle notebook was searched for a metadata file; the only Google Drive
-IDs referenced anywhere are the ten already recovered, none of which contain
-ASINs or titles. So this cannot be fixed from the artifacts on hand.
+1. The dataset's shape is an exact match for the official **Amazon Reviews 2023
+   5-core benchmark** for Video Games — 94,762 users / 25,612 items / 814,586
+   interactions, to the interaction. That file still carries `parent_asin`.
+2. The index *ordering* was unknown, so four conventions were tested against a
+   fingerprint that cannot match by luck: the per-item interaction count, which
+   `train.txt` pins exactly for all 25,612 indices.
 
-**Text search is wired but dormant.** `GET /api/search` matches titles when
-`item_meta.json` is present and falls back to numeric index lookup when it
-isn't, and the UI switches its placeholder text accordingly. Drop a real
-`item_meta.json` into `backend/artifacts/` shaped
-`{"4471": {"asin": "B00...", "title": "..."}}` and product-name search plus
-titles throughout light up with **no code change**.
+```
+sorted_asin             25612/25612 indices match (100.0%)
+first_appearance         1182/25612 indices match (  4.6%)
+sorted_by_degree_desc    1145/25612 indices match (  4.5%)
+sorted_by_degree_asc     1216/25612 indices match (  4.7%)
+```
 
-The likeliest source is the notebook that first built these dataset files from
-Amazon Reviews 2023 — probably one of the author's Colab notebooks, which
-weren't recoverable here (Colab needs interactive Google auth).
+`sorted_asin` is exact; the rest sit at chance. Titles for all 25,612 items were
+then streamed out of the category metadata — **100% matched, zero missing**.
 
-Rebuilding the dataset from scratch *would* yield titles but would assign
-different indices, invalidating the recovered NLP embeddings and breaking
-comparability with the paper — so it's a last resort.
+**Independent confirmation.** The mapping was derived purely from interaction
+counts, with titles playing no part. Yet the recovered titles line up with the
+embedding geometry, which came from MiniLM encoding those same titles:
+
+| Item | Nearest neighbours in embedding space |
+|---|---|
+| eXtremeRate Orange Thumbsticks for PS5 | eXtremeRate Dual-Color Thumbsticks PS5 (0.943), eXtremeRate Pink Aluminum Thumbsticks (0.871) |
+| Hyperkin HD Cable for Wii | Hyperkin HD Cable for Dreamcast (0.878), Hyperkin Panorama HD Cable for Xbox (0.792) |
+| Strider – Xbox One Digital Code | Crackdown 3 – Xbox One [Digital Code] (0.778) |
+
+Two unrelated signals agreeing is strong evidence the mapping is right.
+
+Re-run either script any time; both are idempotent and cache their downloads
+(13 MB ratings + 103 MB metadata) under `original_data/_amazon2023/`.
+
+`item_meta.json` stays optional throughout: the backend and UI branch on
+whether it's present, so the dashboard still runs (with `Item #N` labels) if
+it's ever removed. Its shape is
+`{"4471": {"asin": "B00...", "title": "...", "store": "...", "rating": 4.5}}`.
+
+Note this recovers labels **without touching the model**. Rebuilding the
+dataset from scratch would also yield titles, but would assign different
+indices — invalidating the NLP embeddings and breaking comparability with the
+paper. The fingerprint approach avoids that entirely.
 
 ---
 

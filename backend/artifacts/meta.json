@@ -3,7 +3,7 @@
   "n_items": 25612,
   "emb_dim": 64,
   "dtype": "float32",
-  "has_titles": false,
+  "has_titles": true,
   "metrics": {
     "dataset": "amazon-video-games",
     "model": "LightGCN + NLP + APPNP",
