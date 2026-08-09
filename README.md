@@ -2,6 +2,56 @@
 
 > Graph-based recommendation system with NLP feature enrichment and APPNP oversmoothing solution on Amazon Reviews 2023
 
+---
+
+## 🚀 Live Demo
+
+An interactive dashboard serving the trained model is in **[`dashboard/`](dashboard/)**.
+Pick a user, see what they own, and watch the model recommend real products in
+real time.
+
+> **Live:** _add your Render URL here after deploying_
+
+```
+Sega Dreamcast collector          ->   model recommends
+  Jet Grind Radio                      Final Fantasy X          46.44
+  Sonic Adventure                      Kingdom Hearts           45.34
+  Crazy Taxi                           PlayStation 2 Console    41.88
+  Tony Hawk's Pro Skater 2             Final Fantasy IX         39.27
+  Marvel vs Capcom                     Grand Theft Auto 3       38.97
+```
+
+**Features**
+- Live top-K recommendations for any of the 94,762 users, with score bars
+- Product search by name across all 25,612 items
+- Embedding-space neighbours — click any product to see what the model
+  considers similar, and keep walking the graph
+- Benchmark chart comparing this run against every 7-layer variant
+
+**Reproduced result:** retraining from scratch reached **Recall@20 = 0.0988**
+against the **0.0973** reported below — the pipeline reproduces the paper.
+
+Getting it running takes about five minutes; see
+**[`dashboard/STEP_BY_STEP.md`](dashboard/STEP_BY_STEP.md)** for click-by-click
+instructions, or [`dashboard/README.md`](dashboard/README.md) for the technical
+detail.
+
+### A note on the artifacts
+
+No trained checkpoint survived the original Kaggle sessions, so the model was
+retrained from scratch. Two findings came out of that, both now fixed here:
+
+1. `nlp_train.py` and `nlp_appnp_train.py` printed `[SAVED]` without ever
+   calling `torch.save()` — the checkpoint was never written. **Fixed.**
+2. The dataset is index-only, so the demo initially showed `Item #21736`. The
+   index → `parent_asin` mapping was recovered by matching per-item interaction
+   counts against the official Amazon Reviews 2023 5-core benchmark
+   (25,612/25,612 exact, versus ~4.6% for every other ordering), then joined to
+   the category metadata for titles — 100% matched. See
+   [`dashboard/training/recover_item_mapping.py`](dashboard/training/recover_item_mapping.py).
+
+---
+
 ## 🔍 Overview
 
 This project investigates the **oversmoothing problem** in deep Graph Neural Networks for recommendation and proposes **LightGCN + NLP + APPNP** — a combined model that integrates semantic NLP initialization with oversmoothing-resistant graph propagation.

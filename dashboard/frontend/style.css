@@ -184,8 +184,16 @@ main {
   width: 0; transition: width 1.1s cubic-bezier(.2,.8,.3,1);
 }
 .is-ours .bar-fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+/* The 3-layer entry is context, not a competitor in this 7-layer chart, so it
+   is dashed and muted rather than styled like a real result. */
+.is-reference .bar-name { color: var(--dim); font-style: italic; }
+.is-reference .bar-track { border-style: dashed; border-color: #2e3450; }
+.is-reference .bar-fill {
+  background: repeating-linear-gradient(90deg, #39406a 0 6px, transparent 6px 11px);
+}
 .bar-val { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", monospace; font-size: 12.5px; color: var(--muted); text-align: right; }
 .is-ours .bar-val { color: var(--text); font-weight: 500; }
+.is-reference .bar-val { color: var(--dim); }
 @media (max-width: 620px) { .bar-row { grid-template-columns: 120px 1fr 56px; } }
 
 .badge {

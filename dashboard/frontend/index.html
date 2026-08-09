@@ -10,7 +10,7 @@
        platform and costs nothing. -->
   <!-- Bump ?v= whenever style.css or app.js changes, so browsers and the
        Render CDN fetch the new file instead of a cached one. -->
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="glow glow-a"></div>
@@ -45,7 +45,11 @@
       <div class="card-head">
         <div>
           <h2>Benchmark comparison</h2>
-          <p class="card-sub">Recall@20 on Amazon Video Games — higher is better</p>
+          <p class="card-sub">
+            Recall@20 on Amazon Video Games, <strong>7-layer models</strong> —
+            the depth where oversmoothing bites. A 3-layer reference is included
+            because shallow models still score higher.
+          </p>
         </div>
         <span class="badge badge-win" id="benchmark-badge"></span>
       </div>
@@ -152,6 +156,6 @@
     </footer>
   </main>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

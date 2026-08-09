@@ -28,14 +28,21 @@ const footerNote = $("footer-note");
 let usersLoaded = false;
 let hasTitles = false;
 
-/* Published baselines for Amazon Video Games, taken from the author's own
-   Kaggle runs (notebook80a370d504) and the source repo's README. Shown only
-   when the loaded model is that dataset, so the comparison stays honest. */
+/* Published Recall@20 on Amazon Video Games, from the project README.
+
+   Every entry is 7-layer, because that is the regime the research is about:
+   oversmoothing only bites at depth. Charting this model against 3-layer
+   numbers would misrepresent it - LightGCN+NLP at 3 layers scores 0.1046,
+   higher than any 7-layer variant. REFERENCE_3L keeps that in view rather
+   than quietly omitting it. */
 const BASELINES = [
-  { name: "NGCF (3 layers)", recall: 0.0800 },
+  { name: "LightGCN + JK-Net Skip", recall: 0.0616 },
   { name: "LightGCN + Residual", recall: 0.0905 },
+  { name: "LightGCN (plain)", recall: 0.0924 },
+  { name: "LightGCN + APPNP", recall: 0.0966 },
   { name: "LightGCN + NLP + APPNP", recall: 0.0973, note: "paper" },
 ];
+const REFERENCE_3L = { name: "Best 3-layer (LightGCN + NLP)", recall: 0.1046 };
 
 const fmt = (n) => n.toLocaleString();
 
@@ -101,13 +108,15 @@ function renderBenchmark(m) {
   const rows = [
     ...BASELINES,
     { name: "This model (live)", recall: m.best_recall, ours: true },
+    { ...REFERENCE_3L, reference: true },
   ].sort((a, b) => a.recall - b.recall);
 
   const max = Math.max(...rows.map((r) => r.recall));
   benchmarkChart.innerHTML = "";
   rows.forEach((r, i) => {
     const row = document.createElement("div");
-    row.className = "bar-row" + (r.ours ? " is-ours" : "");
+    row.className = "bar-row" + (r.ours ? " is-ours" : "") +
+                    (r.reference ? " is-reference" : "");
     const name = document.createElement("div");
     name.className = "bar-name";
     name.textContent = r.note ? `${r.name} (${r.note})` : r.name;
@@ -129,9 +138,8 @@ function renderBenchmark(m) {
   const paper = BASELINES.find((b) => b.note === "paper");
   const delta = m.best_recall - paper.recall;
   const pct = ((delta / paper.recall) * 100).toFixed(1);
-  benchmarkBadge.textContent = delta >= 0
-    ? `+${pct}% vs paper (${paper.recall.toFixed(4)})`
-    : `${pct}% vs paper (${paper.recall.toFixed(4)})`;
+  benchmarkBadge.textContent =
+    `${delta >= 0 ? "+" : ""}${pct}% vs paper (${paper.recall.toFixed(4)})`;
   benchmarkCard.classList.remove("hidden");
 }
 

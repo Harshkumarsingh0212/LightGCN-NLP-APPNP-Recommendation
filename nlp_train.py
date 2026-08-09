@@ -21,6 +21,14 @@ Recmodel = register.MODELS[world.model_name](world.config, register.dataset)
 Recmodel = Recmodel.to(world.device)
 bpr = utils.BPRLoss(Recmodel, world.config)
 
+CKPT_DIR = '/kaggle/working/LightGCN-PyTorch/code/checkpoints'
+os.makedirs(CKPT_DIR, exist_ok=True)
+CKPT = os.path.join(
+    CKPT_DIR,
+    f"lgn-nlp-{world.dataset}-{world.config['lightGCN_n_layers']}"
+    f"-{world.config['latent_dim_rec']}.pth.tar"
+)
+
 best_recall = 0
 for epoch in range(world.TRAIN_epochs):
     output_info = Procedure.BPR_train_original(register.dataset, Recmodel, bpr, epoch, neg_k=1, w=None)
@@ -30,6 +38,10 @@ for epoch in range(world.TRAIN_epochs):
         print(f"[TEST] {results}")
         if results["recall"][0] > best_recall:
             best_recall = results["recall"][0]
-            print(f"[SAVED] Best recall: {best_recall:.4f}")
+            torch.save(Recmodel.state_dict(), CKPT)
+            print(f"[SAVED] Best recall: {best_recall:.4f} -> {CKPT}")
 
 print(f"Final best Recall@20: {best_recall:.4f}")
+print(f"Best checkpoint: {CKPT}")
+print("NOTE: /kaggle/working is wiped when the session ends. Download the "
+      "checkpoint, or commit a version, before closing the tab.")
