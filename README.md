@@ -170,14 +170,20 @@ comparability with the paper — so it's a last resort.
   (`frontend/check_frontend.py`)
 - Notebook JSON parses
 
+- **The full training run completed on a Kaggle T4**, 7 layers / 80 epochs on
+  Video Games, reaching **Recall@20 = 0.0988** — against the 0.0973 reported in
+  the source repo. Reproducing the paper's result to within 0.0015 is the
+  strongest evidence the recovered pipeline is faithful.
+- **The UI renders and works**: model stats display, the user dropdown
+  populates, and clicking through produces a results table whose rows match the
+  API response exactly for the selected user.
+- Recommendations are genuinely personalized — three sampled users produced
+  three disjoint top-5 lists, with scores scaling by interaction depth
+  (472 interactions → ~46, 5 interactions → ~13).
+
 **Not yet verified:**
-- **The training run itself has never been executed.** It needs a GPU session.
-  The patches are transplanted verbatim from working notebooks, but
-  `setup_environment.py` and `train_and_export.py` have not run end to end —
-  treat the first run as a debugging pass, which is what the 3-epoch smoke cell
-  is for.
-- **The UI has never been seen rendered.** Files serve and pass static checks,
-  but no browser screenshot was possible in this environment.
+- The Render deployment itself (blueprint config is written but not yet applied).
+- `amazon-software` has never been trained; only `amazon-video-games`.
 
 ---
 

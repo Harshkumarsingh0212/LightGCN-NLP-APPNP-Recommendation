@@ -1,0 +1,18 @@
+{
+  "n_users": 94762,
+  "n_items": 25612,
+  "emb_dim": 64,
+  "dtype": "float32",
+  "has_titles": false,
+  "metrics": {
+    "dataset": "amazon-video-games",
+    "model": "LightGCN + NLP + APPNP",
+    "layers": 7,
+    "recdim": 64,
+    "epochs": 80,
+    "topks": [
+      20
+    ],
+    "best_recall": 0.09881598108946624
+  }
+}
