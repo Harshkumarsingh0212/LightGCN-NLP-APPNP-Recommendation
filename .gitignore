@@ -3,15 +3,18 @@ __pycache__/
 .venv/
 export/
 
-# Local research inputs: ~36 MB of datasets plus the author's original notebooks.
-# Not needed to build or deploy - the prepare_deploy.py bundle is what ships.
-# Everything here is re-fetchable via training/setup_environment.py.
+# Local research inputs: ~140 MB of datasets, cached Amazon Reviews 2023
+# downloads, and the original notebooks. Not needed to build or deploy - the
+# prepare_deploy.py bundle is what ships, and everything here is re-fetchable
+# via dashboard/training/setup_environment.py.
+dashboard/original_data/
+dashboard/original_notebooks/
 original_data/
 original_notebooks/
 
 # The raw training export is superseded by the compact deploy bundle, so
 # model.npz / meta.json / item_meta.json ARE committed (Render serves them)
 # while the bulky raw form stays out.
-backend/artifacts/*_final_embeddings.npy
-backend/artifacts/train_interactions.json
-backend/artifacts/id_maps.json
+dashboard/backend/artifacts/*_final_embeddings.npy
+dashboard/backend/artifacts/train_interactions.json
+dashboard/backend/artifacts/id_maps.json

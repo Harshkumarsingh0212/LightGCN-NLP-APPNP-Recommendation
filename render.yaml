@@ -1,14 +1,14 @@
 # Render blueprint. Create the service via Render dashboard -> "New +" ->
 # "Blueprint", pointed at this repo; Render reads this file.
 #
-# rootDir=backend means the build/start commands run inside backend/, while the
-# repo is still checked out whole - so ../frontend resolves for static serving.
+# rootDir points at the backend inside dashboard/, while the repo is still
+# checked out whole - so ../frontend resolves for static serving.
 services:
   - type: web
     name: lightgcn-appnp-dashboard
     runtime: python
     plan: free
-    rootDir: backend
+    rootDir: dashboard/backend
     buildCommand: pip install --no-cache-dir -r requirements.txt
     # Render injects $PORT; binding to 0.0.0.0 is required or the service is
     # marked unhealthy. One worker keeps us inside the 512 MB free-tier limit.
