@@ -11,7 +11,12 @@ js = (D / "app.js").read_text(encoding="utf-8")
 css = (D / "style.css").read_text(encoding="utf-8")
 
 html_ids = set(re.findall(r'id="([^"]+)"', html))
-js_ids = set(re.findall(r'getElementById\("([^"]+)"\)', js))
+# Matches both document.getElementById("x") and the $("x") shorthand helper.
+js_ids = set(re.findall(r'getElementById\(\s*["\']([^"\']+)', js))
+js_ids |= set(re.findall(r'(?<![\w.])\$\(\s*["\']([^"\']+)', js))
+
+if not js_ids:
+    raise SystemExit("check is broken: app.js resolves no DOM ids at all")
 
 missing = sorted(js_ids - html_ids)
 unused = sorted(html_ids - js_ids)

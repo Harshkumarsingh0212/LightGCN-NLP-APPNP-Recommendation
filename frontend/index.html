@@ -3,50 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LightGCN + NLP + APPNP Recommendation Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>LightGCN + NLP + APPNP — Recommendation Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <!-- Bump ?v= whenever style.css or app.js changes, so browsers and the
+       Render CDN fetch the new file instead of a cached one. -->
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
-  <header>
-    <div>
-      <h1>LightGCN + NLP + APPNP</h1>
-      <div class="subtitle">Live recommendation demo</div>
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="6" cy="16" r="3.2" fill="currentColor" opacity=".95"/>
+          <circle cx="16" cy="6.5" r="2.6" fill="currentColor" opacity=".7"/>
+          <circle cx="16" cy="25.5" r="2.6" fill="currentColor" opacity=".7"/>
+          <circle cx="26" cy="16" r="3.2" fill="currentColor" opacity=".95"/>
+          <path d="M8.6 14.4 13.6 8M8.6 17.6 13.6 24M18.4 8l5 6M18.4 24l5-6" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
+        </svg>
+      </div>
+      <div>
+        <h1>LightGCN <span class="plus">+</span> NLP <span class="plus">+</span> APPNP</h1>
+        <p class="tagline">Graph recommendation engine · live inference</p>
+      </div>
     </div>
     <div id="status" class="status status-unknown">
-      <span class="dot"></span>
-      <span id="status-text">Checking model status...</span>
+      <span class="pulse"><span class="pulse-dot"></span></span>
+      <span id="status-text">Connecting…</span>
     </div>
   </header>
 
   <main>
-    <section id="model-info" class="stats hidden"></section>
+    <section id="model-info" class="stat-grid hidden"></section>
 
-    <section class="panel">
-      <div class="field">
-        <label for="user-select">User</label>
-        <select id="user-select"><option value="">Loading...</option></select>
+    <section class="card benchmark-card hidden" id="benchmark-card">
+      <div class="card-head">
+        <div>
+          <h2>Benchmark comparison</h2>
+          <p class="card-sub">Recall@20 on Amazon Video Games — higher is better</p>
+        </div>
+        <span class="badge badge-win" id="benchmark-badge"></span>
       </div>
-      <div class="field">
-        <label for="topk">Top-K</label>
-        <input id="topk" type="number" min="1" max="50" value="10" />
-      </div>
-      <button id="recommend-btn" disabled>Get Recommendations</button>
+      <div id="benchmark-chart" class="chart"></div>
     </section>
 
-    <section class="panel panel-block">
-      <div id="notice" class="notice hidden"></div>
-      <div id="empty-state" class="empty-state">
-        Select a user and click "Get Recommendations" to see live model output.
-      </div>
-      <table id="results-table" class="hidden">
-        <thead>
-          <tr><th>#</th><th>Item</th><th>ID</th><th>Score</th></tr>
-        </thead>
-        <tbody id="results-body"></tbody>
-      </table>
-    </section>
+    <div class="split">
+      <!-- ---------------- recommendations ---------------- -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Recommendations</h2>
+            <p class="card-sub">Top-K unseen items ranked by the model</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="field grow">
+            <label for="user-select">User</label>
+            <div class="select-wrap">
+              <select id="user-select"><option value="">Loading…</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="topk">Top-K</label>
+            <input id="topk" type="number" min="1" max="50" value="10" />
+          </div>
+          <button id="recommend-btn" class="btn btn-primary" disabled>
+            <span class="btn-label">Recommend</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="user-jump">
+          <input id="user-search" type="text" inputmode="numeric"
+                 placeholder="Jump to any user index (0–94761)…" />
+          <button id="user-go" class="btn btn-ghost">Go</button>
+        </div>
+
+        <div id="notice" class="notice hidden"></div>
+
+        <div id="rec-meta" class="rec-meta hidden"></div>
+        <div id="empty-state" class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M12 3l7.5 4.3v8.6L12 20.2 4.5 15.9V7.3z"/><path d="M12 12l7.5-4.3M12 12v8.2M12 12L4.5 7.7"/>
+          </svg>
+          <p>Pick a user and hit <strong>Recommend</strong> to run live inference.</p>
+        </div>
+        <ol id="results" class="results hidden"></ol>
+      </section>
+
+      <!-- ---------------- item explorer ---------------- -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Item explorer</h2>
+            <p class="card-sub">Find an item, then explore its nearest neighbours</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="field grow">
+            <label for="item-search">Search</label>
+            <input id="item-search" type="text" placeholder="Search items…" />
+          </div>
+          <button id="search-btn" class="btn btn-primary">
+            <span class="btn-label">Search</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div id="search-notice" class="notice notice-info hidden"></div>
+
+        <div id="item-empty" class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>
+          </svg>
+          <p>Search for an item to see what the model considers similar.</p>
+        </div>
+        <ol id="search-results" class="results hidden"></ol>
+        <div id="similar-panel" class="similar hidden"></div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span id="footer-note"></span>
+    </footer>
   </main>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

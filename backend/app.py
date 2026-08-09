@@ -105,6 +105,57 @@ def recommend(user_id: str, k: int = 10):
         raise HTTPException(status_code=404, detail=str(e))
 
 
+@app.get("/api/search")
+def search(q: str = "", limit: int = 20):
+    """Item search. Matches titles when an item_meta.json is present, and falls
+    back to numeric id lookup when it isn't."""
+    return _require_model().search_items(q, limit=max(1, min(limit, 100)))
+
+
+@app.get("/api/similar/{item_idx}")
+def similar(item_idx: int, k: int = 10):
+    try:
+        return _require_model().similar_items(item_idx, k=max(1, min(k, 50)))
+    except IndexError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+
+
+@app.get("/api/user/{user_id}/history")
+def user_history(user_id: str, limit: int = 20):
+    """The items a user actually interacted with in training - useful next to
+    the recommendations to judge whether they look sensible."""
+    rec = _require_model()
+    try:
+        idx = rec.resolve_user_idx(user_id)
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    seen = rec._seen(idx)
+    pop = rec.item_popularity()
+    items = []
+    for i in seen[:limit]:
+        i = int(i)
+        title, asin = rec._label(i)
+        items.append({"item_idx": i, "asin": asin, "title": title,
+                      "popularity": int(pop[i])})
+    return {"user_idx": idx, "n_seen": int(seen.size), "items": items}
+
+
+@app.middleware("http")
+async def cache_headers(request, call_next):
+    """Never cache HTML or API responses, so a redeploy is picked up
+    immediately. Static assets are requested with a ?v= build stamp, so they
+    are safe to cache hard."""
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/") or path in ("/", "/index.html"):
+        response.headers["Cache-Control"] = "no-store, must-revalidate"
+    elif request.url.query.startswith("v="):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 if FRONTEND_DIR.exists():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 else:

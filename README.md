@@ -93,7 +93,20 @@ real Recall@20 read from `metrics.json`. Retrained? Drop in new artifacts and
 | `GET /api/health` | model status + dataset/metric info |
 | `GET /api/users?limit=100` | sample users, busiest first |
 | `GET /api/recommend/{user_idx}?k=10` | live top-K |
+| `GET /api/search?q=…` | item search — by title if `item_meta.json` exists, else by index |
+| `GET /api/similar/{item_idx}?k=10` | nearest neighbours in embedding space |
+| `GET /api/user/{user_idx}/history` | items the user actually interacted with |
 | `POST /api/reload` | reload artifacts from disk |
+
+The dashboard shows live model stats, a benchmark chart comparing this run
+against the author's own NGCF and Residual baselines, top-K recommendations
+with relative score bars, and an item explorer for walking the embedding
+neighbourhood.
+
+Static assets are requested with a `?v=` stamp and served `immutable`, while
+HTML and API responses are `no-store` — so a redeploy is picked up immediately
+instead of serving a stale cached bundle. **Bump the `?v=` in `index.html`
+whenever you edit `style.css` or `app.js`.**
 
 ---
 
@@ -141,11 +154,20 @@ The recovered datasets are **index-only** — no ASINs or titles exist anywhere
 in them, so items display as `Item #4471`. Scores and ranking are genuine model
 output; only the labels are missing.
 
-The backend treats `item_meta.json` as optional. If the original ASIN/title
-mapping is recovered (most likely from the notebook that first built these
-files from Amazon Reviews 2023), drop a real `item_meta.json` into
-`backend/artifacts/` shaped `{"4471": {"asin": "B00...", "title": "..."}}` and
-titles appear with no code change.
+Every Kaggle notebook was searched for a metadata file; the only Google Drive
+IDs referenced anywhere are the ten already recovered, none of which contain
+ASINs or titles. So this cannot be fixed from the artifacts on hand.
+
+**Text search is wired but dormant.** `GET /api/search` matches titles when
+`item_meta.json` is present and falls back to numeric index lookup when it
+isn't, and the UI switches its placeholder text accordingly. Drop a real
+`item_meta.json` into `backend/artifacts/` shaped
+`{"4471": {"asin": "B00...", "title": "..."}}` and product-name search plus
+titles throughout light up with **no code change**.
+
+The likeliest source is the notebook that first built these dataset files from
+Amazon Reviews 2023 — probably one of the author's Colab notebooks, which
+weren't recoverable here (Colab needs interactive Google auth).
 
 Rebuilding the dataset from scratch *would* yield titles but would assign
 different indices, invalidating the recovered NLP embeddings and breaking

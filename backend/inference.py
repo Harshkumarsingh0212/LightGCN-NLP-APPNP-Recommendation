@@ -164,6 +164,92 @@ class Recommender:
             return meta.get("title") or f"Item #{idx}", meta.get("asin", str(idx))
         return f"Item #{idx}", str(idx)
 
+    @property
+    def _unit_items(self) -> np.ndarray:
+        """L2-normalized item embeddings, built once, for cosine similarity."""
+        if getattr(self, "_unit_items_cache", None) is None:
+            norms = np.linalg.norm(self.item_emb, axis=1, keepdims=True)
+            norms[norms == 0] = 1.0
+            self._unit_items_cache = self.item_emb / norms
+        return self._unit_items_cache
+
+    def item_popularity(self) -> np.ndarray:
+        """How many training interactions each item appears in."""
+        if getattr(self, "_pop_cache", None) is None:
+            self._pop_cache = np.bincount(self.seen_indices, minlength=self.n_items)
+        return self._pop_cache
+
+    def search_items(self, query: str, limit: int = 20):
+        """Search items by title when titles are available, otherwise by numeric
+        id. Kept as one endpoint so the frontend needs no change if an
+        item_meta.json is dropped in later."""
+        q = query.strip()
+        if not q:
+            return {"mode": "none", "results": []}
+
+        pop = self.item_popularity()
+
+        if self.has_titles:
+            ql = q.lower()
+            hits = [
+                idx for idx, meta in self.item_meta.items()
+                if ql in (meta.get("title") or "").lower()
+                or ql == str(meta.get("asin", "")).lower()
+            ]
+            # Most-interacted first: a title substring can match hundreds of items.
+            hits.sort(key=lambda i: -pop[i])
+            mode = "title"
+        elif q.isdigit():
+            idx = int(q)
+            hits = [idx] if 0 <= idx < self.n_items else []
+            mode = "id"
+        else:
+            return {"mode": "unavailable", "results": []}
+
+        results = []
+        for idx in hits[:limit]:
+            title, asin = self._label(idx)
+            results.append({
+                "item_idx": idx,
+                "asin": asin,
+                "title": title,
+                "popularity": int(pop[idx]),
+            })
+        return {"mode": mode, "total": len(hits), "results": results}
+
+    def similar_items(self, item_idx: int, k: int = 10):
+        """Nearest neighbours in the learned embedding space. Because the
+        embeddings were initialized from MiniLM title vectors and then refined by
+        graph propagation, neighbours are both semantically and behaviourally
+        related."""
+        if not (0 <= item_idx < self.n_items):
+            raise IndexError(f"item_idx {item_idx} out of range [0, {self.n_items})")
+
+        sims = self._unit_items @ self._unit_items[item_idx]
+        sims[item_idx] = -np.inf
+        k = max(1, min(k, self.n_items - 1))
+        top = np.argpartition(-sims, k - 1)[:k]
+        top = top[np.argsort(-sims[top])]
+
+        pop = self.item_popularity()
+        title, asin = self._label(item_idx)
+        return {
+            "item_idx": item_idx,
+            "title": title,
+            "asin": asin,
+            "has_titles": self.has_titles,
+            "neighbours": [
+                {
+                    "item_idx": int(i),
+                    "asin": self._label(int(i))[1],
+                    "title": self._label(int(i))[0],
+                    "similarity": float(sims[i]),
+                    "popularity": int(pop[i]),
+                }
+                for i in top
+            ],
+        }
+
     def recommend(self, user_idx: int, k: int = 10):
         if not (0 <= user_idx < self.n_users):
             raise IndexError(f"user_idx {user_idx} out of range [0, {self.n_users})")

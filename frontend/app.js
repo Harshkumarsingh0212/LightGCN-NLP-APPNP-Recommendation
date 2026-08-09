@@ -1,83 +1,183 @@
-const statusEl = document.getElementById("status");
-const statusText = document.getElementById("status-text");
-const modelInfo = document.getElementById("model-info");
-const userSelect = document.getElementById("user-select");
-const topkInput = document.getElementById("topk");
-const recommendBtn = document.getElementById("recommend-btn");
-const emptyState = document.getElementById("empty-state");
-const notice = document.getElementById("notice");
-const resultsTable = document.getElementById("results-table");
-const resultsBody = document.getElementById("results-body");
+const $ = (id) => document.getElementById(id);
+
+const statusEl = $("status");
+const statusText = $("status-text");
+const modelInfo = $("model-info");
+const benchmarkCard = $("benchmark-card");
+const benchmarkChart = $("benchmark-chart");
+const benchmarkBadge = $("benchmark-badge");
+const userSelect = $("user-select");
+const userSearch = $("user-search");
+const userGo = $("user-go");
+const topkInput = $("topk");
+const recommendBtn = $("recommend-btn");
+const notice = $("notice");
+const recMeta = $("rec-meta");
+const emptyState = $("empty-state");
+const results = $("results");
+const itemSearch = $("item-search");
+const searchBtn = $("search-btn");
+const searchNotice = $("search-notice");
+const itemEmpty = $("item-empty");
+const searchResults = $("search-results");
+const similarPanel = $("similar-panel");
+const footerNote = $("footer-note");
 
 let usersLoaded = false;
+let hasTitles = false;
 
-function stat(label, value) {
-  return `<div class="stat"><span class="stat-label">${label}</span>` +
-         `<span class="stat-value">${value}</span></div>`;
+/* Published baselines for Amazon Video Games, taken from the author's own
+   Kaggle runs (notebook80a370d504) and the source repo's README. Shown only
+   when the loaded model is that dataset, so the comparison stays honest. */
+const BASELINES = [
+  { name: "NGCF (3 layers)", recall: 0.0800 },
+  { name: "LightGCN + Residual", recall: 0.0905 },
+  { name: "LightGCN + NLP + APPNP", recall: 0.0973, note: "paper" },
+];
+
+const fmt = (n) => n.toLocaleString();
+
+function setLoading(btn, on) {
+  btn.classList.toggle("loading", on);
+  btn.disabled = on;
 }
+
+/* ------------------------------------------------------------ model info */
+function statCard(label, value, opts = {}) {
+  const el = document.createElement("div");
+  el.className = "stat" + (opts.highlight ? " stat-hi" : "");
+  el.style.animationDelay = `${(opts.i || 0) * 45}ms`;
+  const l = document.createElement("div");
+  l.className = "stat-label";
+  l.textContent = label;
+  const v = document.createElement("div");
+  v.className = "stat-value" + (opts.small ? " small" : "");
+  v.textContent = value;
+  el.append(l, v);
+  return el;
+}
+
+let lastInfoSignature = null;
 
 function renderModelInfo(info) {
-  if (!info) {
-    modelInfo.classList.add("hidden");
-    return;
-  }
-  const m = info.metrics;
-  const cells = [
-    stat("Users", info.n_users.toLocaleString()),
-    stat("Items", info.n_items.toLocaleString()),
-    stat("Emb dim", info.emb_dim),
+  // The health poll runs on a timer. Without this guard it would rebuild these
+  // cards every tick, restarting their entrance animation and making the whole
+  // header visibly flicker every few seconds.
+  const signature = info ? JSON.stringify(info) : null;
+  if (signature === lastInfoSignature) return;
+  lastInfoSignature = signature;
+
+  modelInfo.innerHTML = "";
+  if (!info) { modelInfo.classList.add("hidden"); return; }
+  const m = info.metrics || {};
+  const cards = [
+    ["Users", fmt(info.n_users)],
+    ["Items", fmt(info.n_items)],
+    ["Embedding dim", String(info.emb_dim)],
   ];
-  if (m) {
-    if (m.dataset) cells.push(stat("Dataset", m.dataset));
-    if (m.layers) cells.push(stat("Layers", m.layers));
-    if (typeof m.best_recall === "number") {
-      const k = (m.topks && m.topks[0]) || 20;
-      cells.push(stat(`Recall@${k}`, m.best_recall.toFixed(4)));
-    }
+  if (m.layers) cards.push(["Layers", String(m.layers)]);
+  if (m.epochs) cards.push(["Epochs", String(m.epochs)]);
+  cards.forEach(([l, v], i) => modelInfo.appendChild(statCard(l, v, { i })));
+
+  if (m.dataset) {
+    modelInfo.appendChild(statCard("Dataset", m.dataset, { i: cards.length, small: true }));
   }
-  modelInfo.innerHTML = cells.join("");
+  if (typeof m.best_recall === "number") {
+    const k = (m.topks && m.topks[0]) || 20;
+    modelInfo.appendChild(statCard(`Recall@${k}`, m.best_recall.toFixed(4),
+      { i: cards.length + 1, highlight: true }));
+  }
   modelInfo.classList.remove("hidden");
+  renderBenchmark(m);
 }
 
+function renderBenchmark(m) {
+  if (m.dataset !== "amazon-video-games" || typeof m.best_recall !== "number") {
+    benchmarkCard.classList.add("hidden");
+    return;
+  }
+  const rows = [
+    ...BASELINES,
+    { name: "This model (live)", recall: m.best_recall, ours: true },
+  ].sort((a, b) => a.recall - b.recall);
+
+  const max = Math.max(...rows.map((r) => r.recall));
+  benchmarkChart.innerHTML = "";
+  rows.forEach((r, i) => {
+    const row = document.createElement("div");
+    row.className = "bar-row" + (r.ours ? " is-ours" : "");
+    const name = document.createElement("div");
+    name.className = "bar-name";
+    name.textContent = r.note ? `${r.name} (${r.note})` : r.name;
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    track.appendChild(fill);
+    const val = document.createElement("div");
+    val.className = "bar-val";
+    val.textContent = r.recall.toFixed(4);
+    row.append(name, track, val);
+    benchmarkChart.appendChild(row);
+    // next frame so the width transition actually animates
+    requestAnimationFrame(() =>
+      setTimeout(() => { fill.style.width = `${(r.recall / max) * 100}%`; }, i * 80));
+  });
+
+  const paper = BASELINES.find((b) => b.note === "paper");
+  const delta = m.best_recall - paper.recall;
+  const pct = ((delta / paper.recall) * 100).toFixed(1);
+  benchmarkBadge.textContent = delta >= 0
+    ? `+${pct}% vs paper (${paper.recall.toFixed(4)})`
+    : `${pct}% vs paper (${paper.recall.toFixed(4)})`;
+  benchmarkCard.classList.remove("hidden");
+}
+
+/* ---------------------------------------------------------------- health */
 async function checkHealth() {
   try {
-    const res = await fetch("/api/health");
-    const data = await res.json();
+    const data = await (await fetch("/api/health")).json();
     if (data.model_loaded) {
       statusEl.className = "status status-live";
       statusText.textContent = "Model live";
       recommendBtn.disabled = false;
       renderModelInfo(data.info);
-      if (data.info && !data.info.has_titles) {
-        notice.textContent =
-          "Product titles unavailable — the dataset is index-only, so items " +
-          "show as numeric IDs. Scores and ranking are real model output.";
+      hasTitles = !!(data.info && data.info.has_titles);
+      if (!hasTitles) {
+        notice.innerHTML =
+          "<strong>Product names unavailable.</strong> The dataset stores items as " +
+          "numeric indices only — the original ID→title mapping was never saved. " +
+          "Rankings and scores are genuine model output; only the labels are missing.";
         notice.classList.remove("hidden");
+        itemSearch.placeholder = "Enter an item index (0–" +
+          ((data.info.n_items || 1) - 1) + ")…";
       } else {
         notice.classList.add("hidden");
+        itemSearch.placeholder = "Search by product name…";
       }
+      footerNote.textContent =
+        `${fmt(data.info.n_users)} users · ${fmt(data.info.n_items)} items · ` +
+        `${data.info.emb_dim}-dim embeddings · ${data.info.layout} bundle`;
       return true;
     }
     statusEl.className = "status status-down";
     statusText.textContent = "No model loaded";
     recommendBtn.disabled = true;
     renderModelInfo(null);
-    emptyState.textContent = data.detail || "No model artifacts found.";
+    benchmarkCard.classList.add("hidden");
     return false;
-  } catch (e) {
+  } catch {
     statusEl.className = "status status-down";
     statusText.textContent = "Backend unreachable";
     recommendBtn.disabled = true;
-    renderModelInfo(null);
     return false;
   }
 }
 
+/* ----------------------------------------------------------------- users */
 async function loadUsers() {
   try {
-    const res = await fetch("/api/users?limit=100");
-    if (!res.ok) throw new Error("failed");
-    const users = await res.json();
+    const users = await (await fetch("/api/users?limit=100")).json();
     userSelect.innerHTML = "";
     for (const u of users) {
       const opt = document.createElement("option");
@@ -86,60 +186,217 @@ async function loadUsers() {
       userSelect.appendChild(opt);
     }
     usersLoaded = true;
-  } catch (e) {
+  } catch {
     userSelect.innerHTML = '<option value="">No model loaded</option>';
     usersLoaded = false;
   }
 }
 
-async function getRecommendations() {
-  const userIdx = userSelect.value;
-  if (userIdx === "") return;
+/* ------------------------------------------------------------- rendering */
+function resultRow(opts) {
+  const { rank, title, sub, value, ratio, actionLabel, onAction, delay } = opts;
+  const li = document.createElement("li");
+  li.className = "row";
+  li.style.animationDelay = `${delay}ms`;
+
+  const r = document.createElement("div");
+  r.className = "rank";
+  r.textContent = rank;
+
+  const main = document.createElement("div");
+  main.className = "row-main";
+  const t = document.createElement("div");
+  t.className = "row-title";
+  t.textContent = title;
+  const s = document.createElement("div");
+  s.className = "row-sub";
+  s.textContent = sub;
+  if (typeof ratio === "number") {
+    const track = document.createElement("div");
+    track.className = "score-track";
+    const fill = document.createElement("div");
+    fill.className = "score-fill";
+    track.appendChild(fill);
+    s.appendChild(track);
+    requestAnimationFrame(() =>
+      setTimeout(() => { fill.style.width = `${Math.max(2, ratio * 100)}%`; }, delay + 40));
+  }
+  main.append(t, s);
+
+  const right = document.createElement("div");
+  if (value !== undefined) {
+    const v = document.createElement("div");
+    v.className = "row-score";
+    v.textContent = value;
+    right.appendChild(v);
+  }
+  if (onAction) {
+    const b = document.createElement("button");
+    b.className = "row-action";
+    b.textContent = actionLabel;
+    b.addEventListener("click", onAction);
+    right.appendChild(b);
+  }
+
+  li.append(r, main, right);
+  return li;
+}
+
+/* ------------------------------------------------------- recommendations */
+async function getRecommendations(userIdx) {
+  const idx = userIdx !== undefined ? userIdx : userSelect.value;
+  if (idx === "" || idx === null) return;
   const k = topkInput.value || 10;
 
-  recommendBtn.disabled = true;
-  recommendBtn.textContent = "Scoring...";
+  setLoading(recommendBtn, true);
   try {
-    const res = await fetch(`/api/recommend/${userIdx}?k=${k}`);
-    const payload = await res.json();
-    if (!res.ok) throw new Error(payload.detail || "request failed");
+    const res = await fetch(`/api/recommend/${idx}?k=${k}`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "request failed");
 
-    resultsBody.innerHTML = "";
-    payload.items.forEach((item, i) => {
-      const tr = document.createElement("tr");
-      const rank = document.createElement("td");
-      rank.textContent = i + 1;
-      const title = document.createElement("td");
-      title.textContent = item.title;
-      const id = document.createElement("td");
-      id.className = "mono";
-      id.textContent = item.asin;
-      const score = document.createElement("td");
-      score.className = "mono";
-      score.textContent = item.score.toFixed(4);
-      tr.append(rank, title, id, score);
-      resultsBody.appendChild(tr);
+    const scores = data.items.map((i) => i.score);
+    const lo = Math.min(...scores), hi = Math.max(...scores);
+    const span = hi - lo || 1;
+
+    results.innerHTML = "";
+    data.items.forEach((item, i) => {
+      results.appendChild(resultRow({
+        rank: i + 1,
+        title: item.title,
+        sub: `id ${item.asin}`,
+        value: item.score.toFixed(3),
+        ratio: 0.25 + 0.75 * ((item.score - lo) / span),
+        actionLabel: "Similar",
+        onAction: () => showSimilar(item.item_idx),
+        delay: i * 35,
+      }));
     });
+
+    recMeta.innerHTML = "";
+    [["User", `#${data.user_idx}`], ["History", `${data.n_seen} items`],
+     ["Returned", `${data.items.length}`]].forEach(([l, v]) => {
+      const c = document.createElement("span");
+      c.className = "chip";
+      c.innerHTML = `${l} <strong>${v}</strong>`;
+      recMeta.appendChild(c);
+    });
+    recMeta.classList.remove("hidden");
     emptyState.classList.add("hidden");
-    resultsTable.classList.remove("hidden");
+    results.classList.remove("hidden");
   } catch (e) {
-    emptyState.textContent = `Error: ${e.message}`;
+    emptyState.innerHTML = `<p>Error: ${e.message}</p>`;
     emptyState.classList.remove("hidden");
-    resultsTable.classList.add("hidden");
+    results.classList.add("hidden");
+    recMeta.classList.add("hidden");
   } finally {
-    recommendBtn.disabled = false;
-    recommendBtn.textContent = "Get Recommendations";
+    setLoading(recommendBtn, false);
   }
 }
 
-recommendBtn.addEventListener("click", getRecommendations);
+/* --------------------------------------------------------- item explorer */
+async function runSearch() {
+  const q = itemSearch.value.trim();
+  if (!q) return;
+  setLoading(searchBtn, true);
+  similarPanel.classList.add("hidden");
+  try {
+    const data = await (await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=20`)).json();
+
+    if (data.mode === "unavailable") {
+      searchNotice.textContent =
+        "Text search needs product names, which this dataset doesn't include. " +
+        "Enter a numeric item index instead — or use the Similar button on any " +
+        "recommendation to explore the embedding space.";
+      searchNotice.classList.remove("hidden");
+      searchResults.classList.add("hidden");
+      itemEmpty.classList.add("hidden");
+      return;
+    }
+    searchNotice.classList.add("hidden");
+
+    if (!data.results.length) {
+      itemEmpty.innerHTML = `<p>No item matched “${q}”.</p>`;
+      itemEmpty.classList.remove("hidden");
+      searchResults.classList.add("hidden");
+      return;
+    }
+
+    const maxPop = Math.max(...data.results.map((r) => r.popularity), 1);
+    searchResults.innerHTML = "";
+    data.results.forEach((item, i) => {
+      searchResults.appendChild(resultRow({
+        rank: i + 1,
+        title: item.title,
+        sub: `id ${item.asin} · ${item.popularity} interactions`,
+        ratio: item.popularity / maxPop,
+        actionLabel: "Similar",
+        onAction: () => showSimilar(item.item_idx),
+        delay: i * 35,
+      }));
+    });
+    itemEmpty.classList.add("hidden");
+    searchResults.classList.remove("hidden");
+  } catch (e) {
+    searchNotice.textContent = `Error: ${e.message}`;
+    searchNotice.classList.remove("hidden");
+  } finally {
+    setLoading(searchBtn, false);
+  }
+}
+
+async function showSimilar(itemIdx) {
+  try {
+    const data = await (await fetch(`/api/similar/${itemIdx}?k=8`)).json();
+    similarPanel.innerHTML = "";
+    const h = document.createElement("h3");
+    h.textContent = `Nearest neighbours of ${data.title}`;
+    const p = document.createElement("p");
+    p.className = "card-sub";
+    p.textContent =
+      "Cosine similarity in the learned embedding space — these were initialized " +
+      "from MiniLM title vectors, then refined by graph propagation.";
+    similarPanel.append(h, p);
+
+    const ol = document.createElement("ol");
+    ol.className = "results";
+    data.neighbours.forEach((n, i) => {
+      ol.appendChild(resultRow({
+        rank: i + 1,
+        title: n.title,
+        sub: `id ${n.asin} · ${n.popularity} interactions`,
+        value: n.similarity.toFixed(3),
+        ratio: Math.max(0, n.similarity),
+        actionLabel: "Explore",
+        onAction: () => showSimilar(n.item_idx),
+        delay: i * 30,
+      }));
+    });
+    similarPanel.appendChild(ol);
+    similarPanel.classList.remove("hidden");
+    similarPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/* ---------------------------------------------------------------- wiring */
+recommendBtn.addEventListener("click", () => getRecommendations());
+searchBtn.addEventListener("click", runSearch);
+itemSearch.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+userSearch.addEventListener("keydown", (e) => { if (e.key === "Enter") jumpToUser(); });
+userGo.addEventListener("click", jumpToUser);
+
+function jumpToUser() {
+  const v = userSearch.value.trim().replace(/^user_/, "");
+  if (!v) return;
+  getRecommendations(v);
+}
 
 (async function init() {
   const live = await checkHealth();
   if (live) await loadUsers();
   setInterval(async () => {
     const ok = await checkHealth();
-    // Pick up a freshly trained model dropped in via POST /api/reload.
     if (ok && !usersLoaded) await loadUsers();
-  }, 10000);
+  }, 15000);
 })();
