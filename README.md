@@ -10,7 +10,10 @@ An interactive dashboard serving the trained model is in **[`dashboard/`](dashbo
 Pick a user, see what they own, and watch the model recommend real products in
 real time.
 
-> **Live:** _add your Render URL here after deploying_
+> ### 👉 **[https://lightgcn-nlp-appnp-recommendation.onrender.com](https://lightgcn-nlp-appnp-recommendation.onrender.com)**
+>
+> _Hosted on Render's free tier, so the first request after a quiet period takes
+> ~50 seconds to wake the service. Everything after that is instant._
 
 ```
 Sega Dreamcast collector          ->   model recommends
